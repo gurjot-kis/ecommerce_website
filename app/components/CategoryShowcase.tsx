@@ -4,10 +4,13 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import type { Category } from "@/lib/categories";
 import { getUploadUrl } from "@/lib/categories";
-
 const SHOWCASE_LIMIT = 5;
 
-export default function CategoryShowcase() {
+type CategoryShowcaseProps = {
+  onLoadComplete?: () => void;
+};
+
+export default function CategoryShowcase({ onLoadComplete }: CategoryShowcaseProps) {
   const [categories, setCategories] = useState<Category[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -26,10 +29,12 @@ export default function CategoryShowcase() {
         setCategories([]);
       } finally {
         setLoading(false);
+        onLoadComplete?.();
       }
     }
 
     loadCategories();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const featured = categories[0];
@@ -47,10 +52,6 @@ export default function CategoryShowcase() {
             View All <i className="bi bi-arrow-right"></i>
           </a>
         </div>
-
-        {loading && (
-          <p className="text-center text-muted">Loading categories...</p>
-        )}
 
         {!loading && categories.length > 0 && (
           <div className="row g-4">

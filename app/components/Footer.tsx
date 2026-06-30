@@ -1,5 +1,11 @@
+"use client";
+
 import Link from "next/link";
 import FooterCategories from "./FooterCategories";
+
+function preventNav(event: React.MouseEvent<HTMLAnchorElement>) {
+  event.preventDefault();
+}
 
 export default function Footer() {
   return (
@@ -15,25 +21,45 @@ export default function Footer() {
               everyday essentials.
             </p>
             <div className="social-links d-flex gap-3 mb-4">
-              <a href="#" className="text-white fs-5">
+              <a
+                href="#"
+                className="text-white fs-5"
+                onClick={preventNav}
+                aria-label="Facebook"
+              >
                 <i className="bi bi-facebook"></i>
               </a>
-              <a href="#" className="text-white fs-5">
+              <a
+                href="#"
+                className="text-white fs-5"
+                onClick={preventNav}
+                aria-label="Twitter"
+              >
                 <i className="bi bi-twitter-x"></i>
               </a>
-              <a href="#" className="text-white fs-5">
+              <a
+                href="#"
+                className="text-white fs-5"
+                onClick={preventNav}
+                aria-label="Instagram"
+              >
                 <i className="bi bi-instagram"></i>
               </a>
-              <a href="#" className="text-white fs-5">
+              <a
+                href="#"
+                className="text-white fs-5"
+                onClick={preventNav}
+                aria-label="YouTube"
+              >
                 <i className="bi bi-youtube"></i>
               </a>
             </div>
             <div className="download-app d-flex flex-wrap gap-2 mt-2">
               <span className="text-white">Download App</span>
-              <a href="#">
+              <a href="#" onClick={preventNav}>
                 <img src="/images/appstore.png" alt="App Store" className="img-fluid" />
               </a>
-              <a href="#">
+              <a href="#" onClick={preventNav}>
                 <img
                   src="/images/googleplay.png"
                   alt="Google Play"
@@ -45,43 +71,50 @@ export default function Footer() {
 
           <FooterCategories />
 
-          <div className="col-lg-2 col-md-4">
-            <h5 className="footer-title">Support</h5>
-            <div className="footer-links">
-              <a href="#">Track Order</a>
-              <a href="#">Shipping Info</a>
-              <a href="#">Returns</a>
-              <a href="#">FAQs</a>
-            </div>
-          </div>
+         
 
           <div className="col-lg-2 col-md-4">
             <h5 className="footer-title">Company</h5>
             <div className="footer-links">
-              <a href="#">About Us</a>
-              <a href="#">Careers</a>
-              <a href="#">Terms</a>
-              <a href="#">Privacy Policy</a>
+              <a href="#" onClick={preventNav}>
+                About Us
+              </a>
+              <a href="#" onClick={preventNav}>
+                Careers
+              </a>
+              <a href="#" onClick={preventNav}>
+                Terms
+              </a>
+              <a href="#" onClick={preventNav}>
+                Privacy Policy
+              </a>
             </div>
           </div>
 
-          <div className="col-lg-2">
+          <div className="col-lg-3">
             <h5 className="footer-title">Help</h5>
             <div className="footer-links">
-              <a href="#">Payment</a>
-              <a href="#">Shipping</a>
-              <a href="#">Returns</a>
-              <a href="#">Help</a>
+              <a href="#" onClick={preventNav}>
+                Payment
+              </a>
+              <a href="#" onClick={preventNav}>
+                Shipping
+              </a>
+              <a href="#" onClick={preventNav}>
+                Returns
+              </a>
+              <a href="#" onClick={preventNav}>
+                Help
+              </a>
             </div>
           </div>
+
         </div>
 
         <div className="footer-bottom d-flex justify-content-between align-items-center flex-wrap gap-3">
           <div>&copy; 2026 Kisworks. All rights reserved.</div>
           <div>
-            <a href="#">
-              <img src="/images/payment.png" alt="payment" />
-            </a>
+            <img src="/images/payment.png" alt="payment" />
           </div>
         </div>
       </div>

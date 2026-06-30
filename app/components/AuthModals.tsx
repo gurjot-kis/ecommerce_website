@@ -1,4 +1,87 @@
+"use client";
+
+import { FormEvent, useState } from "react";
+import { useAuth } from "./AuthProvider";
+import {
+  closeBootstrapModal,
+  formatPhoneDisplay,
+  normalizePhoneDigits,
+  sendLoginOtp,
+  verifyLoginOtp,
+} from "@/lib/auth";
+
+type LoginStep = "mobile" | "otp";
+
 export default function AuthModals() {
+  const { refreshUser } = useAuth();
+  const [loginStep, setLoginStep] = useState<LoginStep>("mobile");
+  const [phone, setPhone] = useState("");
+  const [verifyPhone, setVerifyPhone] = useState("");
+  const [otp, setOtp] = useState("");
+  const [error, setError] = useState("");
+  const [sendingOtp, setSendingOtp] = useState(false);
+  const [verifyingOtp, setVerifyingOtp] = useState(false);
+
+  function resetLoginFlow() {
+    setLoginStep("mobile");
+    setOtp("");
+    setError("");
+  }
+
+  async function handleSendOtp(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setError("");
+
+    const digits = normalizePhoneDigits(phone);
+    if (digits.length !== 10) {
+      setError("Please enter a valid 10-digit mobile number.");
+      return;
+    }
+
+    setSendingOtp(true);
+
+    try {
+      const response = await sendLoginOtp(digits);
+      const apiPhone = response.data?.phone || `+91${digits}`;
+
+      setVerifyPhone(apiPhone);
+      setLoginStep("otp");
+      setOtp("");
+    } catch (err) {
+      const message = err instanceof Error ? err.message : "Failed to send OTP";
+      setError(message);
+    } finally {
+      setSendingOtp(false);
+    }
+  }
+
+  async function handleVerifyOtp(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setError("");
+
+    if (!otp.trim()) {
+      setError("Please enter the OTP.");
+      return;
+    }
+
+    setVerifyingOtp(true);
+
+    try {
+      await verifyLoginOtp(verifyPhone || phone, otp);
+      refreshUser();
+      closeBootstrapModal("loginModal");
+      resetLoginFlow();
+      setPhone("");
+      setVerifyPhone("");
+    } catch (err) {
+      const message =
+        err instanceof Error ? err.message : "OTP verification failed";
+      setError(message);
+    } finally {
+      setVerifyingOtp(false);
+    }
+  }
+
   return (
     <>
       <div className="modal fade login-modal" id="loginModal" tabIndex={-1}>
@@ -8,12 +91,15 @@ export default function AuthModals() {
               type="button"
               className="login-modal-close"
               data-bs-dismiss="modal"
+              onClick={resetLoginFlow}
             >
               <i className="bi bi-x-lg"></i>
             </button>
             <div className="modal-body">
               <div className="shop-auth-card">
-                <div className="login-step active" id="mobileStep">
+                <div
+                  className={`login-step ${loginStep === "mobile" ? "active" : ""}`}
+                >
                   <div className="shop-auth-logo">
                     <img src="/images/header-logo.png" alt="logo" />
                   </div>
@@ -21,17 +107,32 @@ export default function AuthModals() {
                     <h3>Sign in or create account</h3>
                     <p>Enter mobile number or email</p>
                   </div>
-                  <form id="loginStepForm">
+                  <form onSubmit={handleSendOtp}>
                     <div className="shop-auth-input-group">
                       <span className="country-code">+91</span>
                       <input
-                        type="text"
+                        type="tel"
                         placeholder="Enter mobile number"
-                        id="mobileNumber"
+                        value={phone}
+                        maxLength={10}
+                        inputMode="numeric"
+                        onChange={(event) => {
+                          setPhone(
+                            event.target.value.replace(/\D/g, "").slice(0, 10)
+                          );
+                          setError("");
+                        }}
                       />
                     </div>
-                    <button type="button" className="custom-btn w-100" id="sendOtpBtn">
-                      Continue
+                    {error && loginStep === "mobile" && (
+                      <p className="text-danger small mb-3">{error}</p>
+                    )}
+                    <button
+                      type="submit"
+                      className="custom-btn w-100"
+                      disabled={sendingOtp}
+                    >
+                      {sendingOtp ? "Sending OTP..." : "Continue"}
                     </button>
                   </form>
                   <p className="shop-auth-note">
@@ -52,26 +153,57 @@ export default function AuthModals() {
                   </a>
                 </div>
 
-                <div className="login-step" id="otpStep">
+                <div
+                  className={`login-step ${loginStep === "otp" ? "active" : ""}`}
+                >
                   <div className="shop-otp-header">
-                    <button type="button" className="shop-otp-back change-number-btn">
+                    <button
+                      type="button"
+                      className="shop-otp-back change-number-btn"
+                      onClick={() => {
+                        setLoginStep("mobile");
+                        setOtp("");
+                        setError("");
+                      }}
+                    >
                       <i className="bi bi-arrow-left"></i>
                     </button>
                     <h5>OTP Verification</h5>
                   </div>
-                  <div className="shop-otp-body">
-                    <p>We have sent a verification code to</p>
-                    <h6 id="otpMobileText">+91-9876543210</h6>
-                    <div className="otp-input-wrapper">
-                      <input type="text" maxLength={1} className="otp-input" />
-                      <input type="text" maxLength={1} className="otp-input" />
-                      <input type="text" maxLength={1} className="otp-input" />
-                      <input type="text" maxLength={1} className="otp-input" />
+                  <form onSubmit={handleVerifyOtp}>
+                    <div className="shop-otp-body">
+                      <p>We have sent a verification code to</p>
+                      <h6>
+                        {formatPhoneDisplay(verifyPhone || phone)}
+                      </h6>
+                      <div className="shop-auth-input mb-4">
+                        <input
+                          type="text"
+                          placeholder="Enter OTP"
+                          value={otp}
+                          maxLength={6}
+                          inputMode="numeric"
+                          autoComplete="one-time-code"
+                          onChange={(event) => {
+                            setOtp(
+                              event.target.value.replace(/\D/g, "").slice(0, 6)
+                            );
+                            setError("");
+                          }}
+                        />
+                      </div>
+                      {error && loginStep === "otp" && (
+                        <p className="text-danger small mb-3">{error}</p>
+                      )}
+                      <button
+                        type="submit"
+                        className="custom-btn w-100"
+                        disabled={verifyingOtp}
+                      >
+                        {verifyingOtp ? "Verifying..." : "Verify & Login"}
+                      </button>
                     </div>
-                    <a className="otp-resend-text" href="#">
-                      <span className="otp-resend-code">Resend Code</span> (in 20 secs)
-                    </a>
-                  </div>
+                  </form>
                 </div>
               </div>
             </div>

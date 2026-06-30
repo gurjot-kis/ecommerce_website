@@ -4,7 +4,11 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import type { Category } from "@/lib/categories";
 
-export default function CategoryNav() {
+type CategoryNavProps = {
+  onLoadComplete?: () => void;
+};
+
+export default function CategoryNav({ onLoadComplete }: CategoryNavProps) {
   const [categories, setCategories] = useState<Category[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -21,19 +25,17 @@ export default function CategoryNav() {
         setCategories([]);
       } finally {
         setLoading(false);
+        onLoadComplete?.();
       }
     }
 
     loadCategories();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   return (
     <div className="category-nav">
       <div className="container">
-        {loading && (
-          <span className="text-white opacity-75 px-3 py-2">Loading categories...</span>
-        )}
-
         {!loading &&
           categories.map((category) => (
             <Link

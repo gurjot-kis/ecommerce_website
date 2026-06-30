@@ -25,7 +25,7 @@ export default function FooterCategories() {
   }, []);
 
   return (
-    <div className="col-lg-2 col-md-4">
+    <div className="col-lg-3 col-md-4">
       <h5 className="footer-title">Categories</h5>
       <div className="footer-links">
         {categories.map((category) => (

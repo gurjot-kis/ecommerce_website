@@ -1,11 +1,58 @@
 import { NextRequest, NextResponse } from "next/server";
 
-export async function POST(request: NextRequest) {
-  const baseUrl =
-    process.env.API_URL ||
-    process.env.NEXT_PUBLIC_API_URL ||
-    "http://localhost:3000";
+const getApiBaseUrl = () =>
+  process.env.API_URL ||
+  process.env.NEXT_PUBLIC_API_URL ||
+  "http://localhost:3000";
 
+export async function GET(request: NextRequest) {
+  const baseUrl = getApiBaseUrl();
+  const authHeader = request.headers.get("authorization");
+  const guestId = request.nextUrl.searchParams.get("guest_id");
+
+  if (!authHeader && !guestId) {
+    return NextResponse.json(
+      {
+        success: false,
+        code: 400,
+        message: "guest_id is required when not logged in",
+        data: null,
+      },
+      { status: 400 }
+    );
+  }
+
+  try {
+    const url = new URL(`${baseUrl}/api/cart`);
+    if (guestId) {
+      url.searchParams.set("guest_id", guestId);
+    }
+
+    const response = await fetch(url.toString(), {
+      method: "GET",
+      headers: {
+        ...(authHeader ? { Authorization: authHeader } : {}),
+      },
+      cache: "no-store",
+    });
+
+    const json = await response.json();
+    return NextResponse.json(json, { status: response.status });
+  } catch {
+    return NextResponse.json(
+      {
+        success: false,
+        code: 500,
+        message: "Unable to fetch cart",
+        data: null,
+      },
+      { status: 500 }
+    );
+  }
+}
+
+export async function POST(request: NextRequest) {
+  const baseUrl = getApiBaseUrl();
   const authHeader = request.headers.get("authorization");
 
   if (!authHeader) {

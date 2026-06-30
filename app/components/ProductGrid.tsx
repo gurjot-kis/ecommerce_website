@@ -13,12 +13,14 @@ import {
   getProductImageUrl,
   getSectionTitle,
 } from "@/lib/products";
-import { addToCart, openLoginModal } from "@/lib/cart";
+import Loader from "./Loader";
+import { useCart } from "./CartProvider";
 
 type ProductGridProps = {
   categoryId?: string;
   subCategoryId?: string;
   onCartOpen?: () => void;
+  onLoadComplete?: () => void;
 };
 
 const DEFAULT_CATEGORY_ID =
@@ -33,6 +35,7 @@ export default function ProductGrid({
   categoryId = DEFAULT_CATEGORY_ID,
   subCategoryId = DEFAULT_SUB_CATEGORY_ID,
   onCartOpen,
+  onLoadComplete,
 }: ProductGridProps) {
   const [products, setProducts] = useState<Product[]>([]);
   const [category, setCategory] = useState<CategoryInfo | null>(null);
@@ -42,6 +45,7 @@ export default function ProductGrid({
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
   const [addingId, setAddingId] = useState<string | null>(null);
+  const { addProductToCart } = useCart();
 
   const sectionTitle = getSectionTitle(category, subCategory);
 
@@ -89,8 +93,12 @@ export default function ProductGrid({
           setPagination(null);
         }
       } finally {
-        setLoading(false);
-        setLoadingMore(false);
+        if (!append) {
+          setLoading(false);
+          onLoadComplete?.();
+        } else {
+          setLoadingMore(false);
+        }
       }
     },
     [categoryId, subCategoryId]
@@ -104,16 +112,11 @@ export default function ProductGrid({
     setAddingId(productId);
 
     try {
-      await addToCart(productId, "1");
+      await addProductToCart(productId);
       onCartOpen?.();
     } catch (error) {
-      const err = error as Error & { status?: number };
-
-      if (err.status === 401) {
-        openLoginModal();
-      } else {
-        alert(err.message || "Unable to add product to cart");
-      }
+      const err = error as Error;
+      alert(err.message || "Unable to add product to cart");
     } finally {
       setAddingId(null);
     }
@@ -130,20 +133,12 @@ export default function ProductGrid({
       <div className="container">
         <div className="popular-products-wrapper product-section-heading d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
           <div>
-            <h2 className="section-title mb-0">
-              {loading && !category && !subCategory
-                ? "Loading..."
-                : sectionTitle}
-            </h2>
+            <h2 className="section-title mb-0">{sectionTitle}</h2>
           </div>
           <a href="#" className="view-all-btn">
             View All <i className="bi bi-arrow-right"></i>
           </a>
         </div>
-
-        {loading && (
-          <p className="text-center text-muted">Loading products...</p>
-        )}
 
         {!loading && products.length === 0 && (
           <p className="text-center text-muted">No products found.</p>
@@ -199,7 +194,7 @@ export default function ProductGrid({
                 disabled={loadingMore}
                 onClick={handleLoadMore}
               >
-                {loadingMore ? "Loading..." : "Load More"}
+                {loadingMore ? <Loader size={28} className="py-0" /> : "Load More"}
               </button>
             </div>
           )}

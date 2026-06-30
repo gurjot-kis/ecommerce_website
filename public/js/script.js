@@ -233,48 +233,6 @@ document.querySelectorAll(".sidebar-qty-box").forEach(box => {
   });
 
 
-  // =========================
-  // LOGIN / OTP STEPS
-  // =========================
-
-  const sendOtpBtn = document.getElementById("sendOtpBtn");
-  const mobileStep = document.getElementById("mobileStep");
-  const otpStep = document.getElementById("otpStep");
-  const changeNumberBtn = document.querySelector(".change-number-btn");
-  const mobileNumber = document.getElementById("mobileNumber");
-  const otpMobileText = document.getElementById("otpMobileText");
-
-  if (sendOtpBtn && mobileStep && otpStep) {
-    sendOtpBtn.addEventListener("click", function () {
-      mobileStep.classList.remove("active");
-      otpStep.classList.add("active");
-
-      if (otpMobileText && mobileNumber) {
-        const value = mobileNumber.value.trim() || "9876543210";
-        otpMobileText.textContent = "+91-" + value;
-      }
-    });
-  }
-
-  if (changeNumberBtn && mobileStep && otpStep) {
-    changeNumberBtn.addEventListener("click", function () {
-      otpStep.classList.remove("active");
-      mobileStep.classList.add("active");
-    });
-  }
-
-  document.querySelectorAll(".otp-input").forEach((input, index, inputs) => {
-    input.addEventListener("input", function () {
-      if (this.value.length === 1 && inputs[index + 1]) {
-        inputs[index + 1].focus();
-      }
-    });
-
-    input.addEventListener("keydown", function (e) {
-      if (e.key === "Backspace" && !this.value && inputs[index - 1]) {
-        inputs[index - 1].focus();
-      }
-    });
-  });
+  // Login / OTP flow is handled in AuthModals.tsx
 
 });

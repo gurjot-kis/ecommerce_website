@@ -4,21 +4,11 @@ import { useEffect, useState } from "react";
 import type { Banner } from "@/lib/banners";
 import { getBannerImageUrl } from "@/lib/banners";
 
-declare global {
-  interface Window {
-    bootstrap?: {
-      Carousel: {
-        getInstance: (element: Element) => { dispose: () => void } | null;
-        new (
-          element: Element,
-          options?: { ride?: string }
-        ): unknown;
-      };
-    };
-  }
-}
+type HeroBannerProps = {
+  onLoadComplete?: () => void;
+};
 
-export default function HeroBanner() {
+export default function HeroBanner({ onLoadComplete }: HeroBannerProps) {
   const [banners, setBanners] = useState<Banner[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -35,10 +25,12 @@ export default function HeroBanner() {
         setBanners([]);
       } finally {
         setLoading(false);
+        onLoadComplete?.();
       }
     }
 
     loadBanners();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
@@ -56,12 +48,6 @@ export default function HeroBanner() {
   return (
     <section className="hero-home-home-section section-padding">
       <div className="container">
-        {loading && (
-          <div className="hero-home-slider hero-home-banner d-flex align-items-center justify-content-center">
-            <p className="text-white mb-0">Loading banners...</p>
-          </div>
-        )}
-
         {!loading && banners.length > 0 && (
           <div
             id="hero-homeSlider"

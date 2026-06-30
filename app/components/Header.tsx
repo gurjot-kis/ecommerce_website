@@ -1,11 +1,28 @@
+"use client";
+
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useAuth } from "../components/AuthProvider";
+import { openLoginModal } from "@/lib/auth";
+import { useCart } from "./CartProvider";
 import CategoryNav from "./CategoryNav";
 
 type HeaderProps = {
   onCartClick: () => void;
+  onCategoryNavLoaded?: () => void;
 };
 
-export default function Header({ onCartClick }: HeaderProps) {
+export default function Header({ onCartClick, onCategoryNavLoaded }: HeaderProps) {
+  const { cartLoading, totalItems } = useCart();
+  const { isLoggedIn, logout } = useAuth();
+  const router = useRouter();
+  const hasCartItems = !cartLoading && totalItems > 0;
+
+  function handleLogout() {
+    logout();
+    router.push("/");
+  }
+
   return (
     <>
       <header className="main-header">
@@ -41,21 +58,59 @@ export default function Header({ onCartClick }: HeaderProps) {
 
             <div className="col-lg-2 col-md-2">
               <div className="d-flex justify-content-md-end justify-content-center gap-2 header-righticons">
-                <a
-                  href="#"
-                  className="header-icon"
-                  data-bs-toggle="modal"
-                  data-bs-target="#loginModal"
-                >
-                  <i className="bi bi-person"></i>
-                </a>
+                {isLoggedIn ? (
+                  <div className="dropdown header-user-dropdown">
+                    <button
+                      type="button"
+                      className="header-icon header-icon-active dropdown-toggle"
+                      data-bs-toggle="dropdown"
+                      aria-expanded="false"
+                      aria-label="Account menu"
+                    >
+                      <i className="bi bi-person"></i>
+                    </button>
+                    <ul className="dropdown-menu dropdown-menu-end header-user-menu">
+                      <li>
+                        <Link className="dropdown-item" href="/dashboard">
+                          <i className="bi bi-grid me-2"></i>
+                          Dashboard
+                        </Link>
+                      </li>
+                      <li>
+                        <button
+                          type="button"
+                          className="dropdown-item"
+                          onClick={handleLogout}
+                        >
+                          <i className="bi bi-box-arrow-right me-2"></i>
+                          Logout
+                        </button>
+                      </li>
+                    </ul>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    className="header-icon"
+                    onClick={openLoginModal}
+                    aria-label="Sign in"
+                  >
+                    <i className="bi bi-person"></i>
+                  </button>
+                )}
                 <button
                   type="button"
-                  className="header-icon open-cart-btn"
+                  className={`header-icon open-cart-btn ${
+                    hasCartItems ? "open-cart-btn-active" : ""
+                  }`}
                   onClick={onCartClick}
+                  disabled={cartLoading || !hasCartItems}
+                  aria-label="Open cart"
                 >
                   <i className="bi bi-cart3"></i>
-                  <span className="cart-badge">1</span>
+                  {!cartLoading && totalItems > 0 && (
+                    <span className="cart-badge">{totalItems}</span>
+                  )}
                 </button>
               </div>
             </div>
@@ -63,7 +118,7 @@ export default function Header({ onCartClick }: HeaderProps) {
         </div>
       </header>
 
-      <CategoryNav />
+      <CategoryNav onLoadComplete={onCategoryNavLoaded} />
     </>
   );
 }

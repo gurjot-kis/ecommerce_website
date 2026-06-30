@@ -1,16 +1,50 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import AuthModals from "./components/AuthModals";
 import CategoryShowcase from "./components/CategoryShowcase";
 import Footer from "./components/Footer";
 import Header from "./components/Header";
 import HeroBanner from "./components/HeroBanner";
 import MiniCart from "./components/MiniCart";
+import PageLoader from "./components/PageLoader";
 import ProductGrid from "./components/ProductGrid";
+import { useCart } from "./components/CartProvider";
+
+type HomeLoadingState = {
+  categoryNav: boolean;
+  banners: boolean;
+  showcase: boolean;
+  products: boolean;
+  products2: boolean;
+};
+
+const SECOND_CATEGORY_ID =
+  process.env.NEXT_PUBLIC_SECOND_CATEGORY_ID ||
+  "50fb2fd0-e4ff-4ad5-8b5e-d13f642e73df";
+const SECOND_SUB_CATEGORY_ID =
+  process.env.NEXT_PUBLIC_SECOND_SUB_CATEGORY_ID ||
+  "4aa4548a-557f-4cd4-b3d9-9633858178cb";
+
+const initialLoadingState: HomeLoadingState = {
+  categoryNav: true,
+  banners: true,
+  showcase: true,
+  products: true,
+  products2: true,
+};
 
 export default function Home() {
   const [isCartOpen, setIsCartOpen] = useState(false);
+  const [pageLoading, setPageLoading] =
+    useState<HomeLoadingState>(initialLoadingState);
+  const { totalItems } = useCart();
+
+  const isPageLoading = Object.values(pageLoading).some(Boolean);
+
+  const markSectionLoaded = useCallback((section: keyof HomeLoadingState) => {
+    setPageLoading((prev) => ({ ...prev, [section]: false }));
+  }, []);
 
   useEffect(() => {
     document.body.classList.toggle("cart-open", isCartOpen);
@@ -18,6 +52,13 @@ export default function Home() {
       document.body.classList.remove("cart-open");
     };
   }, [isCartOpen]);
+
+  useEffect(() => {
+    document.body.classList.toggle("page-loading", isPageLoading);
+    return () => {
+      document.body.classList.remove("page-loading");
+    };
+  }, [isPageLoading]);
 
   useEffect(() => {
     const onEsc = (event: KeyboardEvent) => {
@@ -30,13 +71,24 @@ export default function Home() {
     return () => window.removeEventListener("keydown", onEsc);
   }, []);
 
+  const handleCartButtonClick = useCallback(() => {
+    if (totalItems > 0) {
+      setIsCartOpen(true);
+    }
+  }, [totalItems]);
+
   return (
     <>
-      <Header onCartClick={() => setIsCartOpen(true)} />
+      <PageLoader show={isPageLoading} />
 
-      <HeroBanner />
+      <Header
+        onCartClick={handleCartButtonClick}
+        onCategoryNavLoaded={() => markSectionLoaded("categoryNav")}
+      />
 
-      <CategoryShowcase />
+      <HeroBanner onLoadComplete={() => markSectionLoaded("banners")} />
+
+      <CategoryShowcase onLoadComplete={() => markSectionLoaded("showcase")} />
 
       <section className="offer-section section-padding">
         <div className="container">
@@ -101,7 +153,17 @@ export default function Home() {
         </div>
       </section>
 
-      <ProductGrid onCartOpen={() => setIsCartOpen(true)} />
+      <ProductGrid
+        onCartOpen={() => setIsCartOpen(true)}
+        onLoadComplete={() => markSectionLoaded("products")}
+      />
+
+      <ProductGrid
+        categoryId={SECOND_CATEGORY_ID}
+        subCategoryId={SECOND_SUB_CATEGORY_ID}
+        onCartOpen={() => setIsCartOpen(true)}
+        onLoadComplete={() => markSectionLoaded("products2")}
+      />
 
       <section className="section-padding bg-light">
         <div className="container">
